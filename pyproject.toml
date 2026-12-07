@@ -57,7 +57,6 @@ GitHub = "https://github.com/hynek/environ-config/"
 Funding = "https://github.com/sponsors/hynek"
 Mastodon = "https://mastodon.social/@hynek"
 Twitter = "https://twitter.com/hynek"
-Tidelift = "https://tidelift.com/subscription/pkg/pypi-environ-config?utm_source=pypi-environ-config&utm_medium=pypi"
 
 
 [tool.hatch.version]
