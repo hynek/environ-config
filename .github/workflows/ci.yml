@@ -83,6 +83,7 @@ jobs:
           PYTHON: ${{ matrix.python-version }}
         run: >
           uvx nox
+          --parallel auto
           --python $PYTHON
           --tags tests
           -- --installpkg dist/*.whl

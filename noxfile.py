@@ -7,7 +7,8 @@ from pathlib import Path
 import nox
 
 
-nox.needs_version = ">=2024.3.2"
+# First version with parallel support.
+nox.needs_version = ">=2026.08.10"
 nox.options.default_venv_backend = "uv|virtualenv"
 nox.options.reuse_existing_virtualenvs = True
 nox.options.error_on_external_run = True
@@ -61,7 +62,7 @@ def cog(session: nox.Session) -> None:
     )
 
 
-@nox.session
+@nox.session(allow_parallel=True)
 def pre_commit(session: nox.Session) -> None:
     session.install("prek")
 
@@ -84,22 +85,15 @@ def _get_pkg(posargs: list[str]) -> tuple[str, list[str]]:
     return pkg, posargs
 
 
-def _cov(session: nox.Session, posargs: list[str]) -> None:
-    session.run("coverage", "run", "-m", "pytest", *posargs)
-
-    if os.environ.get("CI") != "true":
-        session.notify("coverage_report")
-
-
-@nox.session(python=RUN_UNDER_COVERAGE, tags=["tests"])
+@nox.session(python=RUN_UNDER_COVERAGE, tags=["tests"], allow_parallel=True)
 def tests_cov(session: nox.Session) -> None:
     pkg, posargs = _get_pkg(session.posargs)
     session.install(pkg, "--group", "cov")
 
-    _cov(session, posargs)
+    session.run("coverage", "run", "-m", "pytest", *posargs)
 
 
-@nox.session(python=NOT_COVERAGE, tags=["tests"])
+@nox.session(python=NOT_COVERAGE, tags=["tests"], allow_parallel=True)
 def tests(session: nox.Session) -> None:
     pkg, posargs = _get_pkg(session.posargs)
     session.install(pkg, "--group", "tests")
@@ -107,15 +101,15 @@ def tests(session: nox.Session) -> None:
     session.run("pytest", *posargs)
 
 
-@nox.session(python=OLDEST_PYTHON, tags=["tests"])
+@nox.session(python=OLDEST_PYTHON, tags=["tests"], allow_parallel=True)
 def tests_oldest_attrs(session: nox.Session) -> None:
     pkg, posargs = _get_pkg(session.posargs)
     session.install(pkg, "--group", "cov", f"attrs=={OLDEST_ATTRS}")
 
-    _cov(session, posargs)
+    session.run("coverage", "run", "-m", "pytest", *posargs)
 
 
-@nox.session
+@nox.session(requires=["tests_cov", "tests", "tests_oldest_attrs"])
 def coverage_report(session: nox.Session) -> None:
     session.install("coverage")
 
@@ -123,21 +117,21 @@ def coverage_report(session: nox.Session) -> None:
     session.run("coverage", "report", "--fail-under=100")
 
 
-@nox.session(tags=["typing"])
+@nox.session(tags=["typing"], allow_parallel=True)
 def mypy(session: nox.Session) -> None:
     session.install(".", "mypy")
 
     session.run("mypy", "typing_tests")
 
 
-@nox.session(tags=["typing"])
+@nox.session(tags=["typing"], allow_parallel=True)
 def pyrefly(session: nox.Session) -> None:
     session.install(".", "pyrefly", "boto3")
 
     session.run("pyrefly", "check")
 
 
-@nox.session(tags=["typing"])
+@nox.session(tags=["typing"], allow_parallel=True)
 def ty(session: nox.Session) -> None:
     session.install(".", "ty", "boto3")
 

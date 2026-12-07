@@ -46,7 +46,8 @@ docs = [
 dev = [
     { include-group = "tests" },
     { include-group = "typing" },
-    "nox",
+    # First version with parallel support.
+    "nox>=2026.08.10",
     "pre-commit",
 ]
 
